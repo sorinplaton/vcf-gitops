@@ -1,0 +1,21 @@
+# Provisioning of the Grafana LLM app (grafana-llm-app 1.2.0) with Anthropic Claude.
+# Picked up by the Grafana plugin sidecar (label grafana_plugin: "1", enabled in argocd-apps-mgmt/monitoring-stack.yaml).
+# $ANTHROPIC_API_KEY is an environment variable of the Grafana container, filled from the Secret grafana-llm:
+#   kubectl -n monitoring create secret generic grafana-llm --from-literal=anthropic-key=<key>
+# Models: the plugin's Anthropic defaults (base and large tiers); change them in the plugin's settings page.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-llm-app
+  labels:
+    grafana_plugin: "1"
+data:
+  grafana-llm-app.yaml: |
+    apiVersion: 1
+    apps:
+      - type: grafana-llm-app
+        disabled: false
+        jsonData:
+          provider: anthropic
+        secureJsonData:
+          anthropicKey: $ANTHROPIC_API_KEY

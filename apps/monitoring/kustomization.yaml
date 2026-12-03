@@ -8,6 +8,7 @@ resources:
 - vmware-exporter.yaml
 - idrac-exporter.yaml
 - servicemonitors.yaml
+- grafana-llm-app.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:

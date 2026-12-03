@@ -42,6 +42,16 @@ spec:
                   resources: {requests: {storage: 30Gi}}
         grafana:
           admin: {existingSecret: grafana-admin, userKey: admin-user, passwordKey: admin-password}
+          # AI in Grafana: the Grafana LLM app with Anthropic Claude ("explain this panel", panel titles and
+          # descriptions). Installed at start-up; configured by apps/monitoring/grafana-llm-app.yaml (plugin
+          # sidecar below); the API key comes from the Secret grafana-llm (key anthropic-key), created once
+          # with kubectl and never in Git. optional: Grafana starts without it, the plugin then has no key.
+          grafana.ini:
+            plugins:
+              preinstall_sync: grafana-llm-app@1.2.0
+          envValueFrom:
+            ANTHROPIC_API_KEY:
+              secretKeyRef: {name: grafana-llm, key: anthropic-key, optional: true}
           service: {type: LoadBalancer}
           persistence:
             enabled: true
@@ -49,6 +59,7 @@ spec:
             size: 5Gi
           sidecar:
             dashboards: {enabled: true, label: grafana_dashboard, labelValue: "1", searchNamespace: ALL}
+            plugins: {enabled: true, label: grafana_plugin, labelValue: "1", searchNamespace: ALL}
           # community dashboards for vmware_exporter, imported from grafana.com at start-up; their datasource
           # input is DS_PROMETHEUS-VICTORIAMETRICS, mapped here to the kube-prometheus-stack datasource uid
           dashboardProviders:
