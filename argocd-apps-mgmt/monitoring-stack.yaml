@@ -27,6 +27,30 @@ spec:
         alertmanager:
           alertmanagerSpec:
             resources: {requests: {cpu: 20m, memory: 64Mi}}
+        # Alerts go to the lab console on the jumphost, which pushes them to the phone (ntfy). The console checks a
+        # bearer token; Alertmanager reads it from the Secret alertmanager-lab-webhook (created with kubectl).
+        alertmanager:
+          alertmanagerSpec:
+            secrets: [alertmanager-lab-webhook]
+          config:
+            route:
+              receiver: lab-console
+              group_by: [alertname, server, host_name, ds_name, job]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+              routes:
+              - {receiver: "null", matchers: ['alertname=~"Watchdog|InfoInhibitor"']}
+            receivers:
+            - name: "null"
+            - name: lab-console
+              webhook_configs:
+              - url: http://10.0.6.27:8099/api/alertmanager
+                send_resolved: true
+                http_config:
+                  authorization: {type: Bearer, credentials_file: /etc/alertmanager/secrets/alertmanager-lab-webhook/token}
+            inhibit_rules:
+            - {source_matchers: [severity="critical"], target_matchers: [severity="warning"], equal: [alertname]}
         prometheus:
           prometheusSpec:
             retention: 15d
