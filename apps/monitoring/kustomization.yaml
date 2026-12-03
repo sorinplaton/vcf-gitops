@@ -9,6 +9,7 @@ resources:
 - idrac-exporter.yaml
 - servicemonitors.yaml
 - grafana-llm-app.yaml
+- lab-alerts.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:

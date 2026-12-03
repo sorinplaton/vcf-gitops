@@ -1,0 +1,55 @@
+# Lab alert rules (2026-12-03). Thresholds come from the lab's own history:
+# - 2 Dec: the R740 above ~100 % CPU for an hour stalled the nested hosts' disks; two mgmt vSAN disk groups dropped.
+#   The R730xd runs at 100-120 % of nominal every day, so it gets its own, higher threshold.
+# - 2 Dec: both lab exporters were down for hours and nobody was told (TargetDown went to the "null" receiver).
+# - TN_* datastores are True-NAS backing disks, full by design: excluded.
+# Loaded by Prometheus because of the label release: kps (its ruleSelector). Routed by Alertmanager to the lab console.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: lab-alerts
+  labels:
+    release: kps
+spec:
+  groups:
+  - name: lab
+    rules:
+    - alert: LabExporterDown
+      expr: up{job=~"idrac-exporter|vmware-exporter"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.job }} cannot read {{ $labels.instance }}"
+        description: "The lab dashboards lose the Dells or the vCenters while this lasts."
+    - alert: LabR740CpuHigh
+      expr: 100 * vmware_host_cpu_usage{vcenter=~"outer.*", host_name="10.0.6.5"} / vmware_host_cpu_max{vcenter=~"outer.*", host_name="10.0.6.5"} > 95
+      for: 15m
+      labels: {severity: critical}
+      annotations:
+        summary: "R740 CPU at {{ $value | printf \"%.0f\" }} % of nominal"
+        description: "On 2 Dec this stalled the nested vSAN disks. Stop Federation or VCF Automation."
+    - alert: LabR730xdCpuHigh
+      expr: 100 * vmware_host_cpu_usage{vcenter=~"outer.*", host_name="10.0.6.6"} / vmware_host_cpu_max{vcenter=~"outer.*", host_name="10.0.6.6"} > 125
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "R730xd CPU at {{ $value | printf \"%.0f\" }} % of nominal (it normally runs 100-120 %)"
+    - alert: LabCpuTemperatureHigh
+      expr: max by (server) (idrac_sensors_temperature{name=~"CPU.*"}) > 98
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.server }} CPU at {{ $value | printf \"%.0f\" }} °C for 15 minutes"
+    - alert: LabVsanSpaceLow
+      expr: 100 * vmware_datastore_freespace_size{ds_name=~"vsan-.*"} / vmware_datastore_capacity_size{ds_name=~"vsan-.*"} < 15
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.ds_name }} has {{ $value | printf \"%.0f\" }} % free"
+        description: "Below this, vSAN cannot rebuild after a host loses a disk group."
+    - alert: LabDatastoreSpaceLow
+      expr: 100 * vmware_datastore_freespace_size{ds_name!~"vsan-.*|TN_.*"} / vmware_datastore_capacity_size{ds_name!~"vsan-.*|TN_.*"} < 10
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.ds_name }} on {{ $labels.vcenter }} has {{ $value | printf \"%.0f\" }} % free"
