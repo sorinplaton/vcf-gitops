@@ -31,6 +31,7 @@ spec:
         # bearer token; Alertmanager reads it from the Secret alertmanager-lab-webhook (created with kubectl).
         alertmanager:
           alertmanagerSpec:
+            resources: {requests: {cpu: 20m, memory: 64Mi}}   # was set on the live Application only; now in Git
             secrets: [alertmanager-lab-webhook]
           config:
             route:
