@@ -1,0 +1,1957 @@
+{
+  "uid": "lab-map",
+  "title": "Lab map",
+  "tags": [
+    "lab",
+    "ai"
+  ],
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "schemaVersion": 41,
+  "editable": true,
+  "panels": [
+    {
+      "type": "canvas",
+      "title": "",
+      "id": 1,
+      "gridPos": {
+        "h": 26,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "transparent": true,
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(vmware_vm_cpu_ready_summation{vcenter=\"outer-10.0.6.21\", vm_name=~\"holo-esx-.*\"} / on (vm_name, vcenter) group_left vmware_vm_num_cpu{vcenter=\"outer-10.0.6.21\"} / 200) or on (vm_name) (vmware_vm_power_state{vcenter=\"outer-10.0.6.21\", vm_name=~\"holo-esx-.*\"} * 0 - 1)",
+          "legendFormat": "{{vm_name}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(100*vmware_host_cpu_usage{vcenter=~\"outer.*\",host_name=~\"10.0.6.5|10.0.6.6\"}/vmware_host_cpu_max{vcenter=~\"outer.*\",host_name=~\"10.0.6.5|10.0.6.6\"}, \"dell\", \"R740 CPU\", \"host_name\", \"10.0.6.5\"), \"dell\", \"R730xd CPU\", \"host_name\", \"10.0.6.6\")",
+          "legendFormat": "{{dell}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(label_replace(max by (server) (idrac_sensors_temperature{name=~\"CPU.*\"}), \"dell\", \"R740 temp\", \"server\", \"r740\"), \"dell\", \"R730xd temp\", \"server\", \"r730xd\")",
+          "legendFormat": "{{dell}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100*vmware_datastore_freespace_size{ds_name=~\"vsan-.*\"}/vmware_datastore_capacity_size{ds_name=~\"vsan-.*\"}",
+          "legendFormat": "{{ds_name}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "lab-console"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://10.0.6.27:8099/api/lab-status",
+          "url_options": {
+            "method": "GET"
+          },
+          "columns": [
+            {
+              "selector": "status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "updated",
+              "text": "updated",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "off"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "holo-esx-.*"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": -10,
+                      "to": -0.5,
+                      "result": {
+                        "text": "off",
+                        "color": "#3a3f47"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#37872D",
+                      "value": null
+                    },
+                    {
+                      "color": "#E0B400",
+                      "value": 3
+                    },
+                    {
+                      "color": "#C4162A",
+                      "value": 6
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "R740 CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#37872D",
+                      "value": null
+                    },
+                    {
+                      "color": "#E0B400",
+                      "value": 85
+                    },
+                    {
+                      "color": "#C4162A",
+                      "value": 95
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "R730xd CPU"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#37872D",
+                      "value": null
+                    },
+                    {
+                      "color": "#E0B400",
+                      "value": 120
+                    },
+                    {
+                      "color": "#C4162A",
+                      "value": 125
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* temp"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#37872D",
+                      "value": null
+                    },
+                    {
+                      "color": "#E0B400",
+                      "value": 90
+                    },
+                    {
+                      "color": "#C4162A",
+                      "value": 98
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "vsan-.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#C4162A",
+                      "value": null
+                    },
+                    {
+                      "color": "#E0B400",
+                      "value": 15
+                    },
+                    {
+                      "color": "#37872D",
+                      "value": 25
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": true,
+        "panZoom": false,
+        "infinitePan": false,
+        "root": {
+          "type": "frame",
+          "name": "root",
+          "elements": [
+            {
+              "type": "text",
+              "name": "status-label",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Lab right now (AI, every 5 min)"
+                },
+                "size": 13,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 30,
+                "top": 18,
+                "width": 600,
+                "height": 24
+              }
+            },
+            {
+              "type": "text",
+              "name": "status",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "status",
+                  "fixed": ""
+                },
+                "size": 22,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 30,
+                "top": 44,
+                "width": 1440,
+                "height": 40
+              }
+            },
+            {
+              "type": "text",
+              "name": "updated",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "updated",
+                  "fixed": ""
+                },
+                "size": 13,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "right",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1360,
+                "top": 18,
+                "width": 110,
+                "height": 24
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "R740-frame",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "size": 14
+              },
+              "background": {
+                "color": {
+                  "fixed": "#181b1f"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#3d434c"
+                },
+                "width": 1,
+                "radius": 12
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 30,
+                "top": 104,
+                "width": 705,
+                "height": 520
+              }
+            },
+            {
+              "type": "text",
+              "name": "R740-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "R740"
+                },
+                "size": 24,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 118,
+                "width": 200,
+                "height": 34
+              }
+            },
+            {
+              "type": "text",
+              "name": "R740-cpu-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "CPU of nominal"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 330,
+                "top": 118,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "R740-cpu",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "R740 CPU",
+                  "fixed": ""
+                },
+                "size": 26,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "R740 CPU",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 330,
+                "top": 138,
+                "width": 180,
+                "height": 54
+              }
+            },
+            {
+              "type": "text",
+              "name": "R740-temp-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "hottest CPU"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 530,
+                "top": 118,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "R740-temp",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "R740 temp",
+                  "fixed": ""
+                },
+                "size": 26,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "R740 temp",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 530,
+                "top": 138,
+                "width": 180,
+                "height": 54
+              }
+            },
+            {
+              "type": "text",
+              "name": "R740-hosts-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Nested ESXi hosts: CPU ready per vCPU"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 212,
+                "width": 660,
+                "height": 22
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-01a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-01a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-01a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-01a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-01a  (mgmt)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-02a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-02a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-02a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 277,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-02a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-02a  (mgmt)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 277,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-05a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-05a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-05a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 502,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-05a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-05a  (wld01)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 502,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-11a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-11a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-11a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 430,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-11a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-11a  (wld03)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 52,
+                "top": 556,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-12a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-12a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-12a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 277,
+                "top": 430,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-12a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-12a  (wld03)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 277,
+                "top": 556,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-13a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-13a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-13a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 502,
+                "top": 430,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-13a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-13a  (wld03)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 502,
+                "top": 556,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "R730xd-frame",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                },
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "size": 14
+              },
+              "background": {
+                "color": {
+                  "fixed": "#181b1f"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#3d434c"
+                },
+                "width": 1,
+                "radius": 12
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 765,
+                "top": 104,
+                "width": 705,
+                "height": 520
+              }
+            },
+            {
+              "type": "text",
+              "name": "R730xd-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "R730xd"
+                },
+                "size": 24,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 118,
+                "width": 200,
+                "height": 34
+              }
+            },
+            {
+              "type": "text",
+              "name": "R730xd-cpu-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "CPU of nominal"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1065,
+                "top": 118,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "R730xd-cpu",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "R730xd CPU",
+                  "fixed": ""
+                },
+                "size": 26,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "R730xd CPU",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1065,
+                "top": 138,
+                "width": 180,
+                "height": 54
+              }
+            },
+            {
+              "type": "text",
+              "name": "R730xd-temp-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "hottest CPU"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1265,
+                "top": 118,
+                "width": 160,
+                "height": 18
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "R730xd-temp",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "R730xd temp",
+                  "fixed": ""
+                },
+                "size": 26,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "R730xd temp",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1265,
+                "top": 138,
+                "width": 180,
+                "height": 54
+              }
+            },
+            {
+              "type": "text",
+              "name": "R730xd-hosts-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Nested ESXi hosts: CPU ready per vCPU"
+                },
+                "size": 12,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 212,
+                "width": 660,
+                "height": 22
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-03a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-03a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-03a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-03a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-03a  (mgmt)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-04a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-04a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-04a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1012,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-04a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-04a  (mgmt)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1012,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-06a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-06a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-06a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1237,
+                "top": 244,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-06a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-06a  (wld01)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1237,
+                "top": 370,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "esx-07a-ready",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "holo-esx-07a",
+                  "fixed": ""
+                },
+                "size": 30,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "holo-esx-07a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 430,
+                "width": 205,
+                "height": 120
+              }
+            },
+            {
+              "type": "text",
+              "name": "esx-07a-name",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "esx-07a  (wld01)"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 787,
+                "top": 556,
+                "width": 205,
+                "height": 28
+              }
+            },
+            {
+              "type": "text",
+              "name": "vsan-l",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "vSAN free space"
+                },
+                "size": 13,
+                "color": {
+                  "fixed": "#8e9298"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 30,
+                "top": 644,
+                "width": 300,
+                "height": 24
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "vsan-mgmt",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "vsan-mgmt-01a",
+                  "fixed": ""
+                },
+                "size": 22,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "vsan-mgmt-01a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 30,
+                "top": 672,
+                "width": 340,
+                "height": 60
+              }
+            },
+            {
+              "type": "text",
+              "name": "vsan-mgmt-n",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "vsan-mgmt-01a"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 380,
+                "top": 672,
+                "width": 200,
+                "height": 60
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "vsan-wld01",
+              "config": {
+                "text": {
+                  "mode": "field",
+                  "field": "vsan-wld01-01a",
+                  "fixed": ""
+                },
+                "size": 22,
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "align": "center",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "field": "vsan-wld01-01a",
+                  "fixed": "#3a3f47"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#2a2e35"
+                },
+                "width": 1,
+                "radius": 8
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 600,
+                "top": 672,
+                "width": 340,
+                "height": 60
+              }
+            },
+            {
+              "type": "text",
+              "name": "vsan-wld01-n",
+              "config": {
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "vsan-wld01-01a"
+                },
+                "size": 14,
+                "color": {
+                  "fixed": "#d8d9da"
+                },
+                "align": "left",
+                "valign": "middle"
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 950,
+                "top": 672,
+                "width": 200,
+                "height": 60
+              }
+            }
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 1500,
+            "height": 760
+          }
+        }
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

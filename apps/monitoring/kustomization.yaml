@@ -19,3 +19,5 @@ configMapGenerator:
   files: [dashboards/lab-power-thermal.json]
 - name: dashboard-lab-nested-hosts
   files: [dashboards/lab-nested-hosts.json]
+- name: dashboard-lab-map
+  files: [dashboards/lab-map.json]
