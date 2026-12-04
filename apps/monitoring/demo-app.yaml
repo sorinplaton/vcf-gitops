@@ -1,0 +1,99 @@
+# A small application with steady traffic (2026-12-04), so the lab has one signal from the top of the stack:
+# request rate, errors and latency of podinfo, next to the hosts and the hardware under it. The load generator calls
+# it about 4 times a second, with a few slow (/delay/1) and failing (/status/500) calls mixed in, as a real one has.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo
+  labels: {app: podinfo}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: podinfo}
+  template:
+    metadata:
+      labels: {app: podinfo}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: podinfo
+        image: ghcr.io/stefanprodan/podinfo:6.7.1
+        command: ["./podinfo", "--port=9898", "--port-metrics=9797", "--level=warn"]
+        ports:
+        - {name: http, containerPort: 9898}
+        - {name: metrics, containerPort: 9797}
+        readinessProbe:
+          httpGet: {path: /readyz, port: http}
+        resources:
+          requests: {cpu: 20m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podinfo
+  labels: {app: podinfo}
+spec:
+  selector: {app: podinfo}
+  ports:
+  - {name: http, port: 9898, targetPort: http}
+  - {name: metrics, port: 9797, targetPort: metrics}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: podinfo
+  labels: {release: kps}
+spec:
+  selector:
+    matchLabels: {app: podinfo}
+  targetLabels: [app]
+  endpoints:
+  - {port: metrics, interval: 30s}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo-load
+  labels: {app: podinfo-load}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: podinfo-load}
+  template:
+    metadata:
+      labels: {app: podinfo-load}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: load
+        image: curlimages/curl:8.11.1
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          i=0
+          while true; do
+            i=$((i+1))
+            curl -s -o /dev/null -m 5 http://podinfo:9898/
+            curl -s -o /dev/null -m 5 http://podinfo:9898/api/info
+            curl -s -o /dev/null -m 5 http://podinfo:9898/version
+            [ $((i % 20)) -eq 0 ] && curl -s -o /dev/null -m 5 http://podinfo:9898/delay/1
+            [ $((i % 50)) -eq 0 ] && curl -s -o /dev/null -m 5 http://podinfo:9898/status/500
+            sleep 0.7
+          done
+        resources:
+          requests: {cpu: 10m, memory: 16Mi}
+          limits: {memory: 48Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}

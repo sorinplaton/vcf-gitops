@@ -53,3 +53,27 @@ spec:
       labels: {severity: warning}
       annotations:
         summary: "{{ $labels.ds_name }} on {{ $labels.vcenter }} has {{ $value | printf \"%.0f\" }} % free"
+    # 2026-12-04 endpoint and certificate checks (blackbox.yaml). Only tier=core endpoints alert: the optional ones
+    # (VCF Automation, the friendly-URL VIP) are sometimes off on purpose.
+    - alert: LabEndpointDown
+      expr: probe_success{job="lab-endpoints", tier="core"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.instance }} does not answer"
+        description: "The endpoint check has failed for 10 minutes."
+    - alert: LabCertificateExpiresSoon
+      expr: (probe_ssl_earliest_cert_expiry{job="lab-endpoints"} - time()) / 86400 < 30
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "Certificate of {{ $labels.instance }} expires in {{ $value | printf \"%.0f\" }} days"
+        description: "Renew it before the UI and the integrations that trust it start failing."
+    # 2026-12-04 demo application (demo-app.yaml)
+    - alert: LabDemoAppSlow
+      expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{app="podinfo", path!~"delay.*|status.*"}[5m]))) > 0.5
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Demo app p95 latency at {{ $value | printf \"%.2f\" }} s"
+        description: "The demo application answers slowly; check the CPU wait of the nested hosts under its cluster."
