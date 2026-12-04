@@ -21,7 +21,7 @@ spec:
       containers:
       - name: podinfo
         image: ghcr.io/stefanprodan/podinfo:6.7.1
-        command: ["./podinfo", "--port=9898", "--port-metrics=9797", "--level=warn"]
+        command: ["./podinfo", "--port=9898", "--port-metrics=9797", "--level=warn", "--random-delay", "--random-delay-unit=ms", "--random-delay-min=600", "--random-delay-max=900"]
         ports:
         - {name: http, containerPort: 9898}
         - {name: metrics, containerPort: 9797}
