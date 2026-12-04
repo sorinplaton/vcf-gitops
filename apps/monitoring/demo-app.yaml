@@ -1,6 +1,6 @@
 # A small application with steady traffic (2026-12-04), so the lab has one signal from the top of the stack:
 # request rate, errors and latency of podinfo, next to the hosts and the hardware under it. The load generator calls
-# it about 4 times a second, with a few slow (/delay/1) and failing (/status/500) calls mixed in, as a real one has.
+# it about once a second, with a few slow (/delay/1) and failing (/status/500) calls mixed in, as a real one has.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
