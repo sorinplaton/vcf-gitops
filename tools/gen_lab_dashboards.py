@@ -1,6 +1,7 @@
-"""Generate two lab dashboards (2026-12-04): "AI answer score" (lab-ai-score) and "NSX" (lab-nsx), both fed by the
-lab console's /metrics page (apps/monitoring/lab-console-metrics.yaml).
-usage: python3 tools/gen_lab_dashboards.py   (writes apps/monitoring/dashboards/lab-ai-score.json and lab-nsx.json)
+"""Generate three lab dashboards (2026-12-04): "AI answer score" (lab-ai-score) and "NSX" (lab-nsx), both fed by the
+lab console's /metrics page (apps/monitoring/lab-console-metrics.yaml), and "Lab demo app" (lab-demo-app): podinfo's
+traffic and latency with its log lines from Loki and the lab events (Argo CD syncs, alerts) drawn on the graphs.
+usage: python3 tools/gen_lab_dashboards.py   (writes apps/monitoring/dashboards/lab-ai-score.json, lab-nsx.json, lab-demo-app.json)
 """
 import json, os
 
@@ -112,4 +113,26 @@ nsx = [
           transformations=[{"id": "organize", "options": {"excludeByName": {"Time": True}, "renameByName": {"Value": "open"}}}]),
 ]
 json.dump(dash("lab-nsx", "Lab NSX", ["lab", "nsx"], nsx, "now-6h"), open(os.path.join(OUT, "lab-nsx.json"), "w"), indent=2)
+
+# ---------------------------------------------------------------- demo app
+_id[0] = 0
+REAL = 'app="podinfo",path!~"delay.*|status.*"'
+P95 = f'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{{REAL}}}[5m])))'
+LOKI = {"type": "loki", "uid": "loki"}
+logs = {"id": 9, "type": "logs", "title": "Pod logs (Loki)", "datasource": LOKI, "gridPos": {"x": 0, "y": 14, "w": 24, "h": 9},
+        "description": "Log lines of the podinfo pods, newest first.",
+        "targets": [{"refId": "A", "datasource": LOKI, "expr": '{source="mon-mgmt", app="podinfo"}', "maxLines": 200}],
+        "options": {"showTime": True, "wrapLogMessage": True, "sortOrder": "Descending", "enableLogDetails": True, "dedupStrategy": "none"}}
+demo = [
+    stat("p95 latency", 0, 0, 6, P95, "s", steps((GREEN, None), (YELLOW, 0.3), (RED, 0.5)), "Real requests only: the deliberate slow and failing test calls are left out. The alert LabDemoAppSlow fires above 0.5 s for 10 minutes."),
+    stat("Requests per second", 6, 0, 6, 'sum(rate(http_requests_total{app="podinfo"}[5m]))', "reqps"),
+    stat("Errors (real requests)", 12, 0, 6, f'100 * (sum(rate(http_request_duration_seconds_count{{{REAL},status=~"5.."}}[5m])) or vector(0)) / sum(rate(http_request_duration_seconds_count{{{REAL}}}[5m]))',
+         "percent", steps((GREEN, None), (YELLOW, 1), (RED, 5))),
+    stat("Pods ready", 18, 0, 6, 'sum(kube_deployment_status_replicas_ready{deployment="podinfo"})', None, steps((RED, None), (YELLOW, 1), (GREEN, 2))),
+    ts("p95 latency", 0, 4, 12, 10, [(P95, "p95"), (f'histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{{{REAL}}}[5m])))', "median")], "s",
+       "The dashed markers are lab events: Argo CD syncs with their commit, and alerts as shaded spans.", mn=0),
+    ts("Requests per second by status", 12, 4, 12, 10, [('sum by (status) (rate(http_requests_total{app="podinfo"}[5m]))', "{{status}}")], "reqps", "", mn=0, stack=True),
+    logs,
+]
+json.dump(dash("lab-demo-app", "Lab demo app", ["lab", "demo"], demo, "now-1h"), open(os.path.join(OUT, "lab-demo-app.json"), "w"), indent=2)
 print("written")

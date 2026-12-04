@@ -30,3 +30,5 @@ configMapGenerator:
   files: [dashboards/lab-ai-score.json]
 - name: dashboard-lab-nsx
   files: [dashboards/lab-nsx.json]
+- name: dashboard-lab-demo-app
+  files: [dashboards/lab-demo-app.json]
