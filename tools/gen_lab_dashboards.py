@@ -49,10 +49,11 @@ def ts(title, x, y, w, h, targets, unit=None, desc="", mx=None, mn=None, stack=F
 
 
 def timeline(title, x, y, w, h, expr, legend, mapping, desc=""):
-    return panel("state-timeline", title, x, y, w, h, [(expr, legend)], None, steps((GREY, None)), desc,
+    lo, hi = mapping[0][1], mapping[1][1]   # colours from thresholds (0 and 1); the mapping only gives the words
+    return panel("state-timeline", title, x, y, w, h, [(expr, legend)], None, steps((lo, None), (hi, 1)), desc,
                  {"mergeValues": True, "showValue": "never", "rowHeight": 0.8, "legend": {"showLegend": False}, "tooltip": {"mode": "single"}},
                  {"custom": {"fillOpacity": 85, "lineWidth": 0, "spanNulls": 7200000},
-                  "mappings": [{"type": "value", "options": {str(k): {"text": t, "color": c} for k, (t, c) in mapping.items()}}]})
+                  "mappings": [{"type": "value", "options": {str(k): {"text": t, "index": i} for i, (k, (t, c)) in enumerate(mapping.items())}}]})
 
 
 def dash(uid, title, tags, panels, frm, links=None):
@@ -91,13 +92,15 @@ nsx = [
     stat("Host nodes up", 8, 0, 4, 'sum(max by (manager, node) (nsx_transport_node_up{type="host"}))', None, steps((RED, None), (YELLOW, 5), (GREEN, 7))),
     stat("Edge nodes up", 12, 0, 4, 'sum(max by (manager, node) (nsx_transport_node_up{type="edge"}))', None, None,
          "Edges are powered off on purpose when the lab runs light, so this number is not coloured."),
-    stat("Open alarms", 16, 0, 4, "sum(max by (manager, severity, event) (nsx_alarms_open))", None, steps((GREEN, None), (YELLOW, 1), (RED, 100))),
+    stat("Open alarms", 16, 0, 4, "sum(max by (manager, severity, event) (nsx_alarms_open))", None, None,
+         "A lab always carries some: password expiry, remote logging not configured. The table below says which."),
     stat("Tunnels down", 20, 0, 4, "sum(max by (manager, node) (nsx_transport_node_tunnels_down))", None, steps((GREEN, None), (RED, 1))),
     timeline("Transport nodes", 0, 4, 14, 9, "max by (node) (nsx_transport_node_up)", "{{node}}", updown,
              "Host and edge transport nodes as their NSX Manager sees them."),
     panel("bargauge", "Open alarms by severity", 14, 4, 10, 9,
           [('sum by (manager, severity) (max by (manager, severity, event) (nsx_alarms_open)) > 0', "{{manager}} {{severity}}", {"instant": True})],
-          None, steps((YELLOW, None), (RED, 20)), "", {"orientation": "horizontal", "displayMode": "basic", "reduceOptions": {"calcs": ["lastNotNull"]}}),
+          None, None, "", {"orientation": "horizontal", "displayMode": "basic", "reduceOptions": {"calcs": ["lastNotNull"]}},
+          {"color": {"mode": "fixed", "fixedColor": "#5794F2"}, "min": 0}),
     ts("Manager load (1 min)", 0, 13, 8, 8, [("max by (manager) (nsx_manager_load1)", "{{manager}}")], None, "Load average of each NSX Manager appliance.", mn=0),
     ts("Manager memory used", 8, 13, 8, 8, [("max by (manager) (nsx_manager_memory_used_percent)", "{{manager}}")], "percent", "", 100, 0),
     ts("Tunnels up per host", 16, 13, 8, 8, [("max by (node) (nsx_transport_node_tunnels_up)", "{{node}}")], None, "Overlay tunnels with BFD up, per transport node.", mn=0),

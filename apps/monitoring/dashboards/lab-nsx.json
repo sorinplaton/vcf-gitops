@@ -268,7 +268,7 @@
       "id": 5,
       "type": "stat",
       "title": "Open alarms",
-      "description": "",
+      "description": "A lab always carries some: password expiry, remote logging not configured. The table below says which.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -294,24 +294,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#37872D",
-                "value": null
-              },
-              {
-                "color": "#E0B400",
-                "value": 1
-              },
-              {
-                "color": "#C4162A",
-                "value": 100
-              }
-            ]
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -322,7 +305,7 @@
             "lastNotNull"
           ]
         },
-        "colorMode": "background",
+        "colorMode": "none",
         "graphMode": "none",
         "textMode": "auto"
       }
@@ -421,8 +404,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#5a6068",
+                "color": "#C4162A",
                 "value": null
+              },
+              {
+                "color": "#37872D",
+                "value": 1
               }
             ]
           },
@@ -437,11 +424,11 @@
               "options": {
                 "1": {
                   "text": "up",
-                  "color": "#37872D"
+                  "index": 0
                 },
                 "0": {
                   "text": "down",
-                  "color": "#C4162A"
+                  "index": 1
                 }
               }
             }
@@ -491,21 +478,10 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#E0B400",
-                "value": null
-              },
-              {
-                "color": "#C4162A",
-                "value": 20
-              }
-            ]
-          }
+          "min": 0
         },
         "overrides": []
       },
