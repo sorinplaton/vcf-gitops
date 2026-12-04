@@ -1,0 +1,14 @@
+# Scrapes the lab console on the jumphost (2026-12-04). Its /metrics page carries what has no exporter of its own:
+#   nsx_*          state of the running NSX Managers, their host and edge transport nodes and their open alarms,
+#                  read every minute with the console's NSX access (read-only GET calls)
+#   lab_ai_eval_*  the nightly score of the "Ask the lab" answers against values computed by code
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: lab-console
+  labels: {release: kps}
+spec:
+  jobName: lab-console
+  scrapeInterval: 60s
+  staticConfigs:
+  - targets: ["10.0.6.27:8099"]
