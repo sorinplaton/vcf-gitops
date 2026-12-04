@@ -515,8 +515,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#5a6068",
+                "color": "#C4162A",
                 "value": null
+              },
+              {
+                "color": "#37872D",
+                "value": 1
               }
             ]
           },
@@ -531,11 +535,11 @@
               "options": {
                 "1": {
                   "text": "correct",
-                  "color": "#37872D"
+                  "index": 0
                 },
                 "0": {
                   "text": "wrong",
-                  "color": "#C4162A"
+                  "index": 1
                 }
               }
             }
