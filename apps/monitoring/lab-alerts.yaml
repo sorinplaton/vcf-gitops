@@ -77,3 +77,18 @@ spec:
       annotations:
         summary: "Demo app p95 latency at {{ $value | printf \"%.2f\" }} s"
         description: "The demo application answers slowly; check the CPU wait of the nested hosts under its cluster."
+    # 2026-12-04 Argo CD (argocd-metrics.yaml)
+    - alert: LabArgoAppOutOfSync
+      expr: argocd_app_info{sync_status!="Synced"} == 1
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "Argo CD application {{ $labels.name }} is {{ $labels.sync_status }}"
+        description: "The cluster no longer matches Git for this application."
+    - alert: LabArgoAppUnhealthy
+      expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Argo CD application {{ $labels.name }} is {{ $labels.health_status }}"
+        description: "Argo CD reports the application's resources as not healthy."

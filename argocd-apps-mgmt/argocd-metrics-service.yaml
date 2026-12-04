@@ -1,0 +1,16 @@
+# Exposes the metrics of Argo CD's application controller (sync state, health and sync history of every Application)
+# so the lab Prometheus on mon-mgmt can scrape them: the Argo CD VCF Service ships no metrics Service.
+# Applied BY HAND in the Supervisor namespace of the Argo CD instance, like monitoring-stack.yaml:
+#   kubectl --context 10.1.1.85 -n platform-ops-mj3pd apply -f argocd-apps-mgmt/argocd-metrics-service.yaml
+# The metrics are read-only and unauthenticated (application names, repo URL, revisions): fine on the lab network.
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-controller-metrics
+  labels: {app.kubernetes.io/part-of: lab-monitoring}
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: argocd-application-controller
+  ports:
+  - {name: metrics, port: 8082, targetPort: 8082}

@@ -12,6 +12,7 @@ resources:
 - lab-alerts.yaml
 - blackbox.yaml
 - demo-app.yaml
+- argocd-metrics.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:

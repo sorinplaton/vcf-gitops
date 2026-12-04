@@ -1,0 +1,13 @@
+# Scrapes Argo CD's application controller (the Argo CD VCF Service in the Supervisor namespace of platform-ops),
+# through the LoadBalancer Service argocd-apps-mgmt/argocd-metrics-service.yaml. Gives argocd_app_info (sync and
+# health state per Application) and argocd_app_sync_total (every sync, with its result).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: argocd-controller
+  labels: {release: kps}
+spec:
+  jobName: argocd
+  scrapeInterval: 60s
+  staticConfigs:
+  - targets: ["10.204.204.7:8082"]
