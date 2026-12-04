@@ -1,0 +1,117 @@
+# Logs of this cluster to Loki (2026-12-04). Loki itself runs on the jumphost (10.0.6.27:3100, local disk, 7 days),
+# because the management vSAN has no space to spare. One Grafana Alloy pod reads every pod's log through the
+# Kubernetes API, so no host path and no DaemonSet are needed. Loki has no authentication: lab network only.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alloy-logs
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: alloy-logs
+rules:
+- apiGroups: [""]
+  resources: [pods, pods/log, namespaces]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: alloy-logs
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: alloy-logs}
+subjects:
+- {kind: ServiceAccount, name: alloy-logs, namespace: monitoring}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-logs
+data:
+  config.alloy: |
+    discovery.kubernetes "pods" {
+      role = "pod"
+    }
+    discovery.relabel "pods" {
+      targets = discovery.kubernetes.pods.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+        regex         = "(.+)"
+        target_label  = "app"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        regex         = "(.+)"
+        target_label  = "app"
+      }
+    }
+    loki.source.kubernetes "pods" {
+      targets    = discovery.relabel.pods.output
+      forward_to = [loki.process.pods.receiver]
+    }
+    loki.process "pods" {
+      stage.static_labels {
+        values = { source = "mon-mgmt" }
+      }
+      forward_to = [loki.write.lab.receiver]
+    }
+    loki.write "lab" {
+      endpoint {
+        url = "http://10.0.6.27:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alloy-logs
+  labels: {app: alloy-logs}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: alloy-logs}
+  template:
+    metadata:
+      labels: {app: alloy-logs}
+    spec:
+      serviceAccountName: alloy-logs
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 473
+        fsGroup: 473
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: alloy
+        image: grafana/alloy:v1.5.1
+        args: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=0.0.0.0:12345", "/etc/alloy/config.alloy"]
+        ports:
+        - {name: http, containerPort: 12345}
+        readinessProbe:
+          httpGet: {path: /-/ready, port: http}
+        resources:
+          requests: {cpu: 20m, memory: 96Mi}
+          limits: {memory: 300Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+        volumeMounts:
+        - {name: config, mountPath: /etc/alloy}
+        - {name: data, mountPath: /var/lib/alloy/data}
+      volumes:
+      - name: config
+        configMap: {name: alloy-logs}
+      - name: data
+        emptyDir: {}

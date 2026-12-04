@@ -83,6 +83,12 @@ spec:
             access: proxy
             jsonData:
               allowedHosts: [http://10.0.6.27:8099]
+          # Loki on the jumphost (apps/monitoring/logs.yaml explains why it is not in this cluster)
+          - name: Loki
+            uid: loki
+            type: loki
+            access: proxy
+            url: http://10.0.6.27:3100
           envValueFrom:
             ANTHROPIC_API_KEY:
               secretKeyRef: {name: grafana-llm, key: anthropic-key, optional: true}

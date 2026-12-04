@@ -92,3 +92,26 @@ spec:
       annotations:
         summary: "Argo CD application {{ $labels.name }} is {{ $labels.health_status }}"
         description: "Argo CD reports the application's resources as not healthy."
+    # 2026-12-04 NSX state and the AI answer score, both from the lab console (lab-console-metrics.yaml). Edge nodes
+    # are left out: the lab keeps them powered off on purpose most of the time.
+    - alert: LabNsxManagerDown
+      expr: max by (manager) (nsx_manager_up) == 0 or max by (manager) (nsx_cluster_stable) == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "NSX Manager {{ $labels.manager }} is down or its cluster is not stable"
+        description: "The lab console cannot read this NSX Manager, or it reports a cluster status other than STABLE."
+    - alert: LabNsxHostNodeDown
+      expr: max by (manager, node) (nsx_transport_node_up{type="host"}) == 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "NSX host transport node {{ $labels.node }} is not UP ({{ $labels.manager }})"
+        description: "The NSX Manager reports this ESXi host as down or degraded: its VMs may have lost overlay networking."
+    - alert: LabAiAnswerScoreLow
+      expr: lab_ai_eval_score_percent < 70
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "Ask the lab answered only {{ $value | printf \"%.0f\" }} % of the nightly questions correctly"
+        description: "The nightly scoring run found more wrong answers than usual; open the Answer score page of the lab console."

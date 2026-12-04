@@ -13,6 +13,8 @@ resources:
 - blackbox.yaml
 - demo-app.yaml
 - argocd-metrics.yaml
+- lab-console-metrics.yaml
+- logs.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:
@@ -24,3 +26,7 @@ configMapGenerator:
   files: [dashboards/lab-nested-hosts.json]
 - name: dashboard-lab-map
   files: [dashboards/lab-map.json]
+- name: dashboard-lab-ai-score
+  files: [dashboards/lab-ai-score.json]
+- name: dashboard-lab-nsx
+  files: [dashboards/lab-nsx.json]
