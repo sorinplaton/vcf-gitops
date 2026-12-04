@@ -10,6 +10,8 @@ resources:
 - servicemonitors.yaml
 - grafana-llm-app.yaml
 - lab-alerts.yaml
+- blackbox.yaml
+- demo-app.yaml
 generatorOptions:
   disableNameSuffixHash: true
   labels:
