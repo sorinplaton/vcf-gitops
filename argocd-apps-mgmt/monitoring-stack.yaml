@@ -73,7 +73,16 @@ spec:
           # with kubectl and never in Git. optional: Grafana starts without it, the plugin then has no key.
           grafana.ini:
             plugins:
-              preinstall_sync: grafana-llm-app@1.2.0
+              preinstall_sync: grafana-llm-app@1.2.0,yesoreyeram-infinity-datasource@4.1.8
+          # "Lab console" data source (Infinity): JSON from the lab console on the jumphost, e.g. the AI status line
+          # (/api/lab-status) on the Lab map dashboard. Only that host is allowed.
+          additionalDataSources:
+          - name: Lab console
+            uid: lab-console
+            type: yesoreyeram-infinity-datasource
+            access: proxy
+            jsonData:
+              allowedHosts: [http://10.0.6.27:8099]
           envValueFrom:
             ANTHROPIC_API_KEY:
               secretKeyRef: {name: grafana-llm, key: anthropic-key, optional: true}
