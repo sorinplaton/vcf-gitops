@@ -596,6 +596,25 @@
   "list": []
  },
  "annotations": {
-  "list": []
+  "list": [
+   {
+    "name": "Lab events",
+    "enable": true,
+    "hide": false,
+    "iconColor": "#F2994A",
+    "datasource": {
+     "type": "grafana",
+     "uid": "-- Grafana --"
+    },
+    "target": {
+     "type": "tags",
+     "tags": [
+      "lab"
+     ],
+     "matchAny": true,
+     "limit": 500
+    }
+   }
+  ]
  }
 }
