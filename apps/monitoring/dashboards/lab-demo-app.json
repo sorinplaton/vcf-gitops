@@ -430,5 +430,8 @@
         "dedupStrategy": "none"
       }
     }
-  ]
+  ],
+  "templating": {
+    "list": []
+  }
 }

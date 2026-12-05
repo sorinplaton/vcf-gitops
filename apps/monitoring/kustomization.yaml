@@ -32,3 +32,5 @@ configMapGenerator:
   files: [dashboards/lab-nsx.json]
 - name: dashboard-lab-demo-app
   files: [dashboards/lab-demo-app.json]
+- name: dashboard-lab-vcf
+  files: [dashboards/lab-vcf.json]
