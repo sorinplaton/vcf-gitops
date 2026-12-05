@@ -177,7 +177,7 @@ spec:
         summary: "{{ $value | printf \"%.0f\" }} vSAN objects with reduced availability in domain {{ $labels.domain }}, and no resync running"
         description: "One more failure would make them inaccessible, and nothing is rebuilding them."
     - alert: LabVsanCacheBacklogHigh
-      expr: max by (domain, host) (vsan_host_cache_backlog_gb) > 1.8
+      expr: max by (domain, host) (vsan_host_cache_backlog_gb) > 5
       for: 10m
       labels: {severity: critical}
       annotations:
