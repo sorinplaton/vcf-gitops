@@ -37,8 +37,8 @@
   },
   "links": [
     {
-      "title": "Lab console",
-      "url": "http://10.0.6.27:8099/",
+      "title": "VCF by Claude",
+      "url": "http://10.0.6.27:8099/vcf",
       "type": "link",
       "targetBlank": true
     },
@@ -50,13 +50,142 @@
   ],
   "panels": [
     {
+      "id": 43,
+      "type": "table",
+      "title": "Claude's reading of this domain (every 10 min)",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "lab-console"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "description": "Verdict and one line written by Claude from the numbers on this board. Reasons, things to do, alarm triage and outage rehearsals: Lab console > VCF by Claude.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "lab-console"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://10.0.6.27:8099/api/vcf-status?domain=${domain}",
+          "url_options": {
+            "method": "GET"
+          },
+          "columns": [
+            {
+              "selector": "verdict",
+              "text": "Verdict",
+              "type": "string"
+            },
+            {
+              "selector": "status",
+              "text": "Reading",
+              "type": "string"
+            },
+            {
+              "selector": "updated",
+              "text": "At",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Verdict"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "HEALTHY": {
+                        "color": "#37872D",
+                        "index": 0
+                      },
+                      "WATCH": {
+                        "color": "#E0B400",
+                        "index": 1
+                      },
+                      "ACT": {
+                        "color": "#C4162A",
+                        "index": 2
+                      },
+                      "?": {
+                        "color": "#5a6068",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "At"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "cellHeight": "md"
+      },
+      "links": [
+        {
+          "title": "Reasons, alarm triage, outage rehearsal",
+          "url": "http://10.0.6.27:8099/vcf?domain=${domain}",
+          "targetBlank": true
+        }
+      ]
+    },
+    {
       "id": 1,
       "type": "row",
       "title": "Is the platform working (read from the jump host, outside VCF)",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 3,
         "w": 24,
         "h": 1
       },
@@ -73,7 +202,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 1,
+        "y": 4,
         "w": 4,
         "h": 4
       },
@@ -148,7 +277,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 1,
+        "y": 4,
         "w": 4,
         "h": 4
       },
@@ -223,7 +352,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 1,
+        "y": 4,
         "w": 4,
         "h": 4
       },
@@ -298,7 +427,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 1,
+        "y": 4,
         "w": 3,
         "h": 4
       },
@@ -373,7 +502,7 @@
       },
       "gridPos": {
         "x": 15,
-        "y": 1,
+        "y": 4,
         "w": 3,
         "h": 4
       },
@@ -448,7 +577,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 1,
+        "y": 4,
         "w": 3,
         "h": 4
       },
@@ -523,7 +652,7 @@
       },
       "gridPos": {
         "x": 21,
-        "y": 1,
+        "y": 4,
         "w": 3,
         "h": 4
       },
@@ -598,7 +727,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 8,
         "w": 16,
         "h": 9
       },
@@ -677,7 +806,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 5,
+        "y": 8,
         "w": 4,
         "h": 4
       },
@@ -740,7 +869,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 5,
+        "y": 8,
         "w": 4,
         "h": 4
       },
@@ -804,7 +933,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 9,
+        "y": 12,
         "w": 4,
         "h": 4
       },
@@ -868,7 +997,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 9,
+        "y": 12,
         "w": 4,
         "h": 4
       },
@@ -910,7 +1039,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 17,
         "w": 24,
         "h": 1
       },
@@ -927,7 +1056,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -986,7 +1115,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -1045,7 +1174,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -1091,7 +1220,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -1151,7 +1280,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -1215,7 +1344,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 15,
+        "y": 18,
         "w": 4,
         "h": 4
       },
@@ -1274,7 +1403,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -1330,7 +1459,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 19,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -1390,7 +1519,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 30,
         "w": 24,
         "h": 1
       },
@@ -1407,7 +1536,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1464,7 +1593,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 28,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1521,7 +1650,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 28,
+        "y": 31,
         "w": 8,
         "h": 8
       },
@@ -1596,7 +1725,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 39,
         "w": 24,
         "h": 1
       },
@@ -1613,7 +1742,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 40,
         "w": 12,
         "h": 7
       },
@@ -1692,7 +1821,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 37,
+        "y": 40,
         "w": 6,
         "h": 7
       },
@@ -1756,7 +1885,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 37,
+        "y": 40,
         "w": 3,
         "h": 7
       },
@@ -1802,7 +1931,7 @@
       },
       "gridPos": {
         "x": 21,
-        "y": 37,
+        "y": 40,
         "w": 3,
         "h": 7
       },
@@ -1857,7 +1986,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 47,
         "w": 24,
         "h": 1
       },
@@ -1874,7 +2003,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 48,
         "w": 10,
         "h": 8
       },
@@ -1953,7 +2082,7 @@
       },
       "gridPos": {
         "x": 10,
-        "y": 45,
+        "y": 48,
         "w": 14,
         "h": 8
       },
@@ -2014,7 +2143,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 53,
+        "y": 56,
         "w": 24,
         "h": 1
       },
@@ -2031,7 +2160,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2090,7 +2219,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2149,7 +2278,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2195,7 +2324,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2242,7 +2371,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2288,7 +2417,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 54,
+        "y": 57,
         "w": 4,
         "h": 4
       },
@@ -2352,7 +2481,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 61,
         "w": 24,
         "h": 9
       },
