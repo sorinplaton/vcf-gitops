@@ -115,3 +115,119 @@ spec:
       annotations:
         summary: "Ask the lab answered only {{ $value | printf \"%.0f\" }} % of the nightly questions correctly"
         description: "The nightly scoring run found more wrong answers than usual; open the Answer score page of the lab console."
+  # 2026-12-04 VCF management and workload domains, read from OUTSIDE the stack by the lab console on the jump host
+  # (lab-console-metrics.yaml, ~/fanctl/vcfmetrics.py). VCF Operations normally does this job from inside VCF: these
+  # rules are the second opinion, and the first one says when VCF Operations itself is the thing that is down.
+  # Alerts labelled notify_resolved="false" announce something new; the console does not push their "resolved".
+  - name: vcf
+    rules:
+    - alert: LabVcfOperationsDown
+      expr: max by (appliance) (vcf_appliance_up{kind="vcf-operations"}) == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "VCF Operations ({{ $labels.appliance }}) is not working"
+        description: "Its cluster does not report ONLINE, so its own alerts and dashboards are not available. This alert comes from Grafana and the lab console, which do not depend on it."
+    - alert: LabVcfApplianceDown
+      expr: max by (appliance, kind, domain) (vcf_appliance_up{kind!="vcf-operations"}) == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.appliance }} ({{ $labels.kind }}, domain {{ $labels.domain }}) is not working"
+        description: "The appliance is powered on but fails its functional check (login, API answer or cluster state)."
+    - alert: LabVcfServiceDown
+      expr: vcf_sddc_manager_api_up == 1 and on () (min by (service) (vcf_service_up) == 0)
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "An SDDC Manager service is not UP"
+        description: "SDDC Manager answers but reports one of its services (LCM, domain manager, operations manager, common services, UI) as not UP."
+    - alert: LabVcfDomainNotActive
+      expr: max by (domain) (vcf_domain_active) == 0 or max by (domain, cluster) (vcf_cluster_active) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "SDDC Manager reports domain {{ $labels.domain }} {{ $labels.cluster }} as not ACTIVE"
+        description: "A workflow failed or is still running on it."
+    - alert: LabSddcManagerTaskFailed
+      expr: changes(vcf_task_last_failed_timestamp_seconds[30m]) > 0
+      labels: {severity: warning, notify_resolved: "false"}
+      annotations:
+        summary: "An SDDC Manager task failed in the last 30 minutes"
+        description: "Open SDDC Manager's task list to see which one."
+    - alert: LabVcfCertificateExpiresSoon
+      expr: (max by (domain, resource, type) (vcf_certificate_expiry_timestamp_seconds) - time()) / 86400 < 30
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "Certificate of {{ $labels.resource }} ({{ $labels.type }}) expires in {{ $value | printf \"%.0f\" }} days"
+        description: "As reported by SDDC Manager for domain {{ $labels.domain }}."
+    - alert: LabVsanObjectsInaccessible
+      expr: max by (domain) (vsan_objects{state="inaccessible"}) > 0
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} vSAN objects inaccessible in domain {{ $labels.domain }}"
+        description: "VMs with disks among them hang or go read-only. On 2 Dec this was two disk groups dropped under CPU saturation."
+    - alert: LabVsanObjectsReduced
+      expr: max by (domain) (vsan_objects{state="reduced"}) > 0 and on (domain) max by (domain) (vsan_resync_gb) == 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} vSAN objects with reduced availability in domain {{ $labels.domain }}, and no resync running"
+        description: "One more failure would make them inaccessible, and nothing is rebuilding them."
+    - alert: LabVsanCacheBacklogHigh
+      expr: max by (domain, host) (vsan_host_cache_backlog_gb) > 5
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "{{ $labels.host }} has {{ $value | printf \"%.1f\" }} GB waiting in its vSAN cache tier"
+        description: "The host is not writing its cache down fast enough. On 29 Nov this ended in an I/O stall; lower the load on the Dell under it."
+    - alert: LabVsanResyncStalled
+      expr: max by (domain) (vsan_resync_stalled) == 1
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "vSAN resync of domain {{ $labels.domain }} is not moving"
+        description: "Data is left to rebuild and less than 1 GB was done in 30 minutes."
+    - alert: LabVsanHostUnreachable
+      expr: max by (domain) (vsan_hosts_unreachable) > 0 and on (domain) max by (domain) (vsan_domain_off) == 0
+      for: 20m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $value | printf \"%.0f\" }} ESXi host(s) of domain {{ $labels.domain }} do not answer the vSAN check"
+        description: "The lab console cannot reach them over SSH while the rest of the domain runs."
+    - alert: LabVcenterApplianceUnhealthy
+      expr: max by (vcenter, check) (vcenter_appliance_health) >= 2 or max by (vcenter) (vcenter_services_not_running) > 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ $labels.vcenter }}: appliance health {{ $labels.check }} is orange or red, or a service is stopped"
+        description: "The vCenter appliance reports a problem with its own load, memory, disks, database space or services."
+    # New red alarms only: this lab carries a dozen long-standing ones. The offset guard keeps the first reading
+    # (and a restart of the console) from announcing all of them.
+    - alert: LabVcenterNewRedAlarm
+      expr: >-
+        count by (vcenter, alarm) (
+          vcenter_alarm_triggered{status="red"}
+          unless on (vcenter, alarm, entity) (vcenter_alarm_triggered{status="red"} offset 30m)
+        ) and on (vcenter) (max by (vcenter) (vcenter_collect_ok offset 30m) == 1)
+      for: 2m
+      labels: {severity: warning, notify_resolved: "false"}
+      annotations:
+        summary: "New red alarm in {{ $labels.vcenter }}: {{ $labels.alarm }} (on {{ $value | printf \"%.0f\" }} object(s))"
+        description: "vCenter raised this alarm in the last 30 minutes. The VCF domains dashboard lists the objects."
+    - alert: LabVcfReadingStale
+      expr: vcf_appliance_check_age_seconds > 1500 or max by (domain) (vsan_reading_age_seconds) > 2700 or vcf_sddc_manager_api_up == 0 or max by (vcenter) (vcenter_collect_ok) == 0
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "The outside reading of VCF is stale or failing {{ $labels.domain }}{{ $labels.vcenter }}"
+        description: "The lab console has not refreshed its appliance, vSAN, SDDC Manager or vCenter reading: the VCF alerts are blind until it does."
+    - alert: LabConsoleMetricsDown
+      expr: up{job="lab-console"} == 0
+      for: 10m
+      labels: {severity: critical}
+      annotations:
+        summary: "Prometheus cannot read the lab console"
+        description: "The NSX and VCF readings come from the console on the jump host: with it unreachable those alerts are blind."

@@ -1,7 +1,8 @@
-"""Generate three lab dashboards (2026-12-04): "AI answer score" (lab-ai-score) and "NSX" (lab-nsx), both fed by the
+"""Generate four lab dashboards (2026-12-04): "VCF domains" (lab-vcf, at the end of this file), "AI answer score"
+(lab-ai-score) and "NSX" (lab-nsx), all fed by the
 lab console's /metrics page (apps/monitoring/lab-console-metrics.yaml), and "Lab demo app" (lab-demo-app): podinfo's
 traffic and latency with its log lines from Loki and the lab events (Argo CD syncs, alerts) drawn on the graphs.
-usage: python3 tools/gen_lab_dashboards.py   (writes apps/monitoring/dashboards/lab-ai-score.json, lab-nsx.json, lab-demo-app.json)
+usage: python3 tools/gen_lab_dashboards.py   (writes apps/monitoring/dashboards/lab-ai-score.json, lab-nsx.json, lab-demo-app.json, lab-vcf.json)
 """
 import json, os
 
@@ -57,9 +58,10 @@ def timeline(title, x, y, w, h, expr, legend, mapping, desc=""):
                   "mappings": [{"type": "value", "options": {str(k): {"text": t, "index": i} for i, (k, (t, c)) in enumerate(mapping.items())}}]})
 
 
-def dash(uid, title, tags, panels, frm, links=None):
+def dash(uid, title, tags, panels, frm, links=None, variables=None):
     return {"uid": uid, "title": title, "tags": tags, "timezone": "browser", "refresh": "5m", "schemaVersion": 41, "editable": True,
-            "time": {"from": frm, "to": "now"}, "annotations": EVENTS, "links": links or [], "panels": panels}
+            "time": {"from": frm, "to": "now"}, "annotations": EVENTS, "links": links or [], "panels": panels,
+            "templating": {"list": variables or []}}
 
 
 # ---------------------------------------------------------------- AI answer score
@@ -135,4 +137,96 @@ demo = [
     logs,
 ]
 json.dump(dash("lab-demo-app", "Lab demo app", ["lab", "demo"], demo, "now-1h"), open(os.path.join(OUT, "lab-demo-app.json"), "w"), indent=2)
+# ---------------------------------------------------------------- VCF domains
+# A second, outside reading of the VCF management and workload domains: VCF Operations watches the stack from inside
+# it, this page is fed from the jump host (lab console /metrics: vcfmetrics.py, nsxmetrics.py) and the vCenter exporter.
+_id[0] = 0
+D = 'domain="$domain"'
+VC, NSXM, DS = 'vcenter="vc-$domain-a"', 'manager="nsx-$domain-01a"', 'ds_name=~"vsan-$domain-.*"'
+okbad, badok = steps((RED, None), (GREEN, 1)), steps((GREEN, None), (RED, 1))
+words = lambda one, zero: {"mappings": [{"type": "value", "options": {"1": {"text": one, "index": 0}, "0": {"text": zero, "index": 1}}}]}
+
+
+def state(title, x, w, expr, one="working", zero="DOWN", desc=""):
+    p = stat(title, x, 1, w, expr, None, okbad, desc)
+    p["fieldConfig"]["defaults"].update(words(one, zero), noValue="off")
+    return p
+
+
+def row(title, y):
+    _id[0] += 1
+    return {"id": _id[0], "type": "row", "title": title, "collapsed": False, "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}, "panels": []}
+
+
+def table(title, x, y, w, h, expr, rename, desc="", unit=None, hide=()):
+    return panel("table", title, x, y, w, h, [(expr, "", {"instant": True, "format": "table"})], unit, None, desc,
+                 {"showHeader": True}, {"color": {"mode": "thresholds"}, "thresholds": steps((GREY, None))}, None,
+                 transformations=[{"id": "organize", "options": {"excludeByName": {"Time": True, **{h_: True for h_ in hide}}, "renameByName": rename}}])
+
+
+vcf = [
+    row("Is the platform working (read from the jump host, outside VCF)", 0),
+    state("VCF Operations", 0, 4, 'max(vcf_appliance_up{kind="vcf-operations"})', desc="The tool that normally watches VCF. If it is down, its own alerts stop: the alert LabVcfOperationsDown reaches the phone from here."),
+    state("SDDC Manager", 4, 4, 'min(vcf_appliance_up{kind="sddc-manager"} * on () group_left vcf_sddc_manager_api_up)', desc="Login and API answer."),
+    state("VCF services runtime", 8, 4, 'max(vcf_appliance_up{kind="vcf-services-runtime"})', desc="vsp-01a: the runtime behind fleet management and the VCF services."),
+    state("vCenter", 12, 3, f'max(vcf_appliance_up{{kind="vcenter",{D}}})', desc="SDK answers and a REST login works."),
+    state("NSX Manager", 15, 3, f'max(vcf_appliance_up{{kind="nsx-manager",{D}}})', "stable", "DOWN", "Cluster status STABLE."),
+    state("Supervisor", 18, 3, f'max(vcf_appliance_up{{kind="supervisor",{D}}})', "ready", "DOWN", "config RUNNING and kubernetes READY."),
+    state("Domain in SDDC Manager", 21, 3, f'max(vcf_domain_active{{{D}}})', "ACTIVE", "NOT ACTIVE"),
+    timeline("Appliances over time", 0, 5, 16, 9, f'max by (appliance) (vcf_appliance_up{{domain=~"$domain|mgmt"}})', "{{appliance}}",
+             {1: ("working", GREEN), 0: ("down", RED)}, "Each appliance is asked to do something real every 5 minutes. A gap means it was powered off on purpose."),
+    stat("Alerts firing now", 16, 5, 4, 'count(ALERTS{alertstate="firing", alertname!~"Watchdog|InfoInhibitor"}) or vector(0)', None, steps((GREEN, None), (YELLOW, 1), (RED, 3)),
+         "Every firing alert is also pushed to the phone by the lab console."),
+    stat("Monitoring heartbeat", 20, 5, 4, "lab_monitoring_heartbeat_age_seconds", "s", steps((GREEN, None), (YELLOW, 600), (RED, 900)),
+         "Seconds since Alertmanager last told the lab console it is alive. Past 15 minutes the console itself pushes 'monitoring stack silent' to the phone."),
+    stat("Health reading age", 16, 9, 4, "vcf_appliance_check_age_seconds", "s", steps((GREEN, None), (YELLOW, 900), (RED, 1200))),
+    stat("Upgrade available", 20, 9, 4, f'max(vcf_domain_upgrade_available{{{D}}})', None, None, "1 when SDDC Manager offers an upgrade for this domain."),
+
+    row("vSAN of the domain", 14),
+    stat("Objects inaccessible", 0, 15, 4, f'max(vsan_objects{{{D},state="inaccessible"}})', None, badok, "Data that cannot be read right now. On 2 December this reached 101."),
+    stat("Objects with reduced availability", 4, 15, 4, f'max(vsan_objects{{{D},state="reduced"}})', None, steps((GREEN, None), (YELLOW, 1))),
+    stat("Objects healthy", 8, 15, 4, f'max(vsan_objects{{{D},state="healthy"}})'),
+    stat("Resync left", 12, 15, 4, f'max(vsan_resync_gb{{{D}}})', "decgbytes", steps((GREEN, None), (YELLOW, 1))),
+    stat("Free space", 16, 15, 4, f'100 * max(vmware_datastore_freespace_size{{{DS}}}) / max(vmware_datastore_capacity_size{{{DS}}})', "percent", steps((RED, None), (YELLOW, 15), (GREEN, 25))),
+    stat("Hosts not answering", 20, 15, 4, f'max(vsan_hosts_unreachable{{{D}}})', None, badok),
+    ts("Cache write backlog per host", 0, 19, 12, 8, [(f'max by (host) (vsan_host_cache_backlog_gb{{{D}}})', "{{host}}")], "decgbytes",
+       "Data waiting in each host's cache tier to be written down. Above 5 GB the host is falling behind: this preceded both vSAN incidents.", mn=0),
+    ts("vSAN objects not healthy", 12, 19, 12, 8, [(f'max by (state) (vsan_objects{{{D},state!="healthy"}})', "{{state}}"), (f'max(vsan_resync_objects{{{D}}})', "resyncing")], None, "", mn=0),
+
+    row("ESXi hosts of the domain", 27),
+    ts("Host CPU", 0, 28, 8, 8, [(f'100 * max by (host_name) (vmware_host_cpu_usage{{{VC}}}) / max by (host_name) (vmware_host_cpu_max{{{VC}}})', "{{host_name}}")], "percent", "", 100, 0),
+    ts("Host memory", 8, 28, 8, 8, [(f'100 * max by (host_name) (vmware_host_memory_usage{{{VC}}}) / max by (host_name) (vmware_host_memory_max{{{VC}}})', "{{host_name}}")], "percent", "", 100, 0),
+    timeline("Hosts connected, not in maintenance", 16, 28, 8, 8,
+             f'max by (host_name) (vmware_host_connection_state{{{VC}, state="connected"}}) * (1 - max by (host_name) (vmware_host_maintenance_mode{{{VC}}}))', "{{host_name}}",
+             {1: ("in service", GREEN), 0: ("out", RED)}, "As the domain's vCenter sees each host."),
+
+    row("NSX of the domain", 36),
+    timeline("Transport nodes", 0, 37, 12, 7, f'max by (node) (nsx_transport_node_up{{{NSXM}}})', "{{node}}", updown, "Edges are often powered off on purpose in this lab."),
+    ts("NSX Manager load and memory", 12, 37, 6, 7, [(f'max(nsx_manager_load1{{{NSXM}}})', "load (1 min)"), (f'max(nsx_manager_memory_used_percent{{{NSXM}}}) / 10', "memory used / 10 %")], None, "", mn=0),
+    stat("Open NSX alarms", 18, 37, 3, f'sum(max by (severity, event) (nsx_alarms_open{{{NSXM}}}))', None, None, "A lab always carries some; the Lab NSX dashboard lists them.", h=7),
+    stat("Tunnels down", 21, 37, 3, f'sum(max by (node) (nsx_transport_node_tunnels_down{{{NSXM}}})) or vector(0)', None, badok, h=7),
+
+    row("vCenter of the domain", 44),
+    timeline("Appliance health checks", 0, 45, 10, 8, f'max by (check) (vcenter_appliance_health{{{VC}}} < bool 2)', "{{check}}",
+             {1: ("green or yellow", GREEN), 0: ("orange or red", RED)}, "The appliance's own health: load, memory, disks, database space, swap."),
+    table("Triggered alarms", 10, 45, 14, 8, f'max by (status, alarm, entity) (vcenter_alarm_triggered{{{VC}}})', {"status": "Status", "alarm": "Alarm", "entity": "On"},
+          "Every red or yellow alarm vCenter shows right now. Many vSphere HA ones are long-standing in this lab; a NEW red one raises the alert LabVcenterNewRedAlarm.", hide=("Value",)),
+
+    row("SDDC Manager (whole VCF instance)", 53),
+    stat("Services up", 0, 54, 4, "sum(vcf_service_up)", None, steps((RED, None), (GREEN, 5)), "Of its 5 services (LCM, domain manager, operations manager, common services, UI)."),
+    stat("Tasks failed, last 24 h", 4, 54, 4, "vcf_tasks_failed_24h", None, steps((GREEN, None), (YELLOW, 1))),
+    stat("Tasks running", 8, 54, 4, "vcf_tasks_in_progress"),
+    stat("Last successful backup", 12, 54, 4, "vcf_backup_last_success_timestamp_seconds * 1000", "dateTimeFromNow", None, "SDDC Manager has no backup schedule in this lab: backups run with the lab shutdown job."),
+    stat("Open warnings", 16, 54, 4, "sum(vcf_resource_warnings)", None, None, "Resource warnings kept by SDDC Manager, mostly from past workflows."),
+    stat("Shortest certificate", 20, 54, 4, f'min(vcf_certificate_expiry_timestamp_seconds{{{D}}} - time()) / 86400', "d", steps((RED, None), (YELLOW, 30), (GREEN, 90))),
+    table("Certificates of the domain, days left", 0, 58, 24, 9, f'sort((max by (resource, type) (vcf_certificate_expiry_timestamp_seconds{{{D}}}) - time()) / 86400)',
+          {"resource": "Resource", "type": "Type", "Value": "Days left"}, "As SDDC Manager reports them.", "d"),
+]
+json.dump(dash("lab-vcf", "VCF domains", ["lab", "vcf"], vcf, "now-6h",
+               [{"title": "Lab console", "url": "http://10.0.6.27:8099/", "type": "link", "targetBlank": True},
+                {"title": "Lab NSX", "url": "/d/lab-nsx", "type": "link"}],
+               [{"name": "domain", "label": "Domain", "type": "custom", "query": "mgmt,wld01", "current": {"text": "mgmt", "value": "mgmt"},
+                 "options": [{"text": "mgmt", "value": "mgmt", "selected": True}, {"text": "wld01", "value": "wld01", "selected": False}],
+                 "multi": False, "includeAll": False}]),
+          open(os.path.join(OUT, "lab-vcf.json"), "w"), indent=2)
 print("written")
