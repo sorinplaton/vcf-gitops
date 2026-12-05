@@ -242,6 +242,7 @@ vcf.insert(0, {
                                                                      "ACT": {"color": RED, "index": 2}, "?": {"color": GREY, "index": 3}}}]}]},
         {"matcher": {"id": "byName", "options": "At"}, "properties": [{"id": "custom.width", "value": 80}]}]},
     "options": {"showHeader": False, "cellHeight": "md"},
+    "transformations": [{"id": "organize", "options": {"indexByName": {"Verdict": 0, "Reading": 1, "At": 2}}}],
     "links": [{"title": "Reasons, alarm triage, outage rehearsal", "url": "http://10.0.6.27:8099/vcf?domain=${domain}", "targetBlank": True}]})
 json.dump(dash("lab-vcf", "VCF domains", ["lab", "vcf"], vcf, "now-6h",
                [{"title": "VCF by Claude", "url": "http://10.0.6.27:8099/vcf", "type": "link", "targetBlank": True},
