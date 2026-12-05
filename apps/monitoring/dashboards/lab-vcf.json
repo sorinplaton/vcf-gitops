@@ -170,6 +170,18 @@
         "showHeader": false,
         "cellHeight": "md"
       },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Verdict": 0,
+              "Reading": 1,
+              "At": 2
+            }
+          }
+        }
+      ],
       "links": [
         {
           "title": "Reasons, alarm triage, outage rehearsal",
