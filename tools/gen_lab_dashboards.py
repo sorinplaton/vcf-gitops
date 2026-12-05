@@ -222,8 +222,29 @@ vcf = [
     table("Certificates of the domain, days left", 0, 58, 24, 9, f'sort((max by (resource, type) (vcf_certificate_expiry_timestamp_seconds{{{D}}}) - time()) / 86400)',
           {"resource": "Resource", "type": "Type", "Value": "Days left"}, "As SDDC Manager reports them.", "d"),
 ]
+# Claude's verdict for the selected domain, written by the lab console every 10 minutes (vcfai.review) and read
+# through the Infinity data source "lab-console"; the page behind it shows the facts it was given.
+INF = {"type": "yesoreyeram-infinity-datasource", "uid": "lab-console"}
+for p_ in vcf:
+    p_["gridPos"]["y"] += 3
+_id[0] += 1
+vcf.insert(0, {
+    "id": _id[0], "type": "table", "title": "Claude's reading of this domain (every 10 min)", "datasource": INF, "gridPos": {"x": 0, "y": 0, "w": 24, "h": 3},
+    "description": "Verdict and one line written by Claude from the numbers on this board. Reasons, things to do, alarm triage and outage rehearsals: Lab console > VCF by Claude.",
+    "targets": [{"refId": "A", "datasource": INF, "type": "json", "source": "url", "format": "table", "parser": "backend",
+                 "url": "http://10.0.6.27:8099/api/vcf-status?domain=${domain}", "url_options": {"method": "GET"},
+                 "columns": [{"selector": "verdict", "text": "Verdict", "type": "string"}, {"selector": "status", "text": "Reading", "type": "string"},
+                             {"selector": "updated", "text": "At", "type": "string"}]}],
+    "fieldConfig": {"defaults": {"custom": {"cellOptions": {"type": "auto"}}}, "overrides": [
+        {"matcher": {"id": "byName", "options": "Verdict"}, "properties": [
+            {"id": "custom.width", "value": 130}, {"id": "custom.cellOptions", "value": {"type": "color-background", "mode": "basic"}},
+            {"id": "mappings", "value": [{"type": "value", "options": {"HEALTHY": {"color": GREEN, "index": 0}, "WATCH": {"color": YELLOW, "index": 1},
+                                                                     "ACT": {"color": RED, "index": 2}, "?": {"color": GREY, "index": 3}}}]}]},
+        {"matcher": {"id": "byName", "options": "At"}, "properties": [{"id": "custom.width", "value": 80}]}]},
+    "options": {"showHeader": False, "cellHeight": "md"},
+    "links": [{"title": "Reasons, alarm triage, outage rehearsal", "url": "http://10.0.6.27:8099/vcf?domain=${domain}", "targetBlank": True}]})
 json.dump(dash("lab-vcf", "VCF domains", ["lab", "vcf"], vcf, "now-6h",
-               [{"title": "Lab console", "url": "http://10.0.6.27:8099/", "type": "link", "targetBlank": True},
+               [{"title": "VCF by Claude", "url": "http://10.0.6.27:8099/vcf", "type": "link", "targetBlank": True},
                 {"title": "Lab NSX", "url": "/d/lab-nsx", "type": "link"}],
                [{"name": "domain", "label": "Domain", "type": "custom", "query": "mgmt,wld01", "current": {"text": "mgmt", "value": "mgmt"},
                  "options": [{"text": "mgmt", "value": "mgmt", "selected": True}, {"text": "wld01", "value": "wld01", "selected": False}],
