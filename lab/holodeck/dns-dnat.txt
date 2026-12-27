@@ -1,5 +1,5 @@
 Transcribed from the blog; replace with the copy from the router.
-The rule itself comes from the Claude Code session of 2026-10-01, not from the router.
+The rule itself comes from the lab session of 2026-10-01, not from the router.
 
 Symptom (VKS node, UDP): a DNS query to 10.1.1.1 got no reply; the same query to
 10.200.200.1 and to 8.8.8.8 was answered. Image pulls failed with
